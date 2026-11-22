@@ -93,20 +93,24 @@ def logout():
     return redirect(url_for("site.home"))
 
 
-@site.route("/profile", methods=["GET","POST"])
-@login_required
-def profile():
-    form = Profile(obj=current_user)
+def update_contact(user, title, destination):
+    form = Profile(obj=user)
     if form.validate_on_submit():
-        current_user.email, current_user.phone = form.email.data, form.phone.data
+        user.email, user.phone = form.email.data, form.phone.data
         try:
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
-            return screen("个人资料", form, message="邮箱已使用"), 409
-        flash("个人资料已更新")
-        return redirect(url_for("site.mine"))
-    return screen("个人资料", form), 422 if form.errors else 200
+            return screen(title, form, message="邮箱已使用"), 409
+        flash("资料已更新")
+        return redirect(url_for(destination))
+    return screen(title, form), 422 if form.errors else 200
+
+
+@site.route("/profile", methods=["GET","POST"])
+@login_required
+def profile():
+    return update_contact(current_user, "个人资料", "site.mine")
 
 
 @site.route("/services/<int:id>/book", methods=["GET","POST"])
@@ -201,14 +205,4 @@ def capacity(id):
 @site.route("/admin/users/<int:id>", methods=["GET","POST"])
 @admin_only
 def edit_user(id):
-    user = db.get_or_404(User,id)
-    form = Profile(obj=user)
-    if form.validate_on_submit():
-        user.email, user.phone = form.email.data, form.phone.data
-        try:
-            db.session.commit()
-        except IntegrityError:
-            db.session.rollback()
-            return screen("用户维护", form, message="邮箱已使用"), 409
-        return redirect(url_for("site.admin"))
-    return screen("用户维护", form), 422 if form.errors else 200
+    return update_contact(db.get_or_404(User,id), "用户维护", "site.admin")
