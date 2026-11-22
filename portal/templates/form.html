@@ -1,0 +1,1 @@
+{% if form %}<form method="post" class="sheet" novalidate>{{form.hidden_tag()}}{% for f in form if f.type not in ['CSRFTokenField','HiddenField'] %}<div>{{f.label}}{{f(class_='form-control')}}{% for err in f.errors %}<small role="alert">{{err}}</small>{% endfor %}</div>{% endfor %}<button type="submit">提交</button></form>{% endif %}
