@@ -75,9 +75,12 @@ def login():
         user = User.query.filter_by(username=form.username.data).first()
         if not user or not user.matches(form.password.data):
             return screen("用户登录", form, message="用户名或密码错误"), 401
+        book_id = session.pop("pending_service", None)
         session.clear()
         login_user(user)
         session.permanent = True
+        if book_id is not None:
+            return redirect(url_for("site.book", id=book_id))
         return redirect(url_for("site.mine"))
     return screen("用户登录", form), 422 if form.errors else 200
 

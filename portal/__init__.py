@@ -2,7 +2,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 import click
-from flask import Flask
+from flask import Flask, request, session
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 from .models import User, db
@@ -23,6 +23,12 @@ def create_app(config=None):
     login.login_view = "site.login"
     login.login_message = "请先登录"
     login.user_loader(lambda value: db.session.get(User, int(value)))
+    @app.before_request
+    def remember_booking():
+        from flask_login import current_user
+        if request.method == "GET" and request.endpoint == "site.book" and not current_user.is_authenticated:
+            session["pending_service"] = request.view_args["id"]
+
     from .web import site
     app.register_blueprint(site)
 
