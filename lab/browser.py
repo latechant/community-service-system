@@ -117,6 +117,7 @@ def run(out):
             login("clerk")
             get("/admin")
             button=d.find_element(By.CSS_SELECTOR,'form[action$="/complete"] button')
+            d.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'})", button)
             d.execute_script("window.beforeSubmit = true")
             button.click()
             WebDriverWait(d,10).until(lambda driver: driver.execute_script("return !window.beforeSubmit && document.readyState==='complete'"))

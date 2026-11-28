@@ -27,6 +27,7 @@ portal/rules.py 定义无数据库依赖的预约优先级和关键词上限。o
 mkdir -p results
 python -m pytest -q --cov=portal --cov-branch --cov-report=term-missing
 python -m lab.interfaces results
+python -m lab.contention results
 python -m lab.measure results
 python -m lab.browser results
 ```
@@ -42,3 +43,9 @@ python -m lab.browser results
 管理员在后台可新增、编辑和删除没有关联场次的服务项目；存在场次时删除返回 409，以保护预约关联。普通用户不能进入管理入口。表单沿用 CSRF 和输入校验，重复服务名称返回 409。
 
 验证：在项目目录执行 `python -m pytest -q tests/test_supplement.py` 检查服务维护与检索输入，再执行 `python -m pytest -q` 运行完整回归。检索补充用例将 SQL 注入样式字符串作为普通搜索内容，并检查脚本标记转义；这只验证所列入口和载荷。
+
+## 数据库与办理流程
+
+User 保存身份资料。Service 下的每个 Slot 独立保存时段与容量，Booking 的用户与场次组合唯一。Review 通过唯一的预约外键关联已办理记录，Notice 独立存储。服务维护入口编辑目录资料，已有场次可调整容量；新增目录项目需另有场次才能接受预约。
+
+并发争抢实验使用五个独立用户会话及同一临时 SQLite 库，同时申请容量为一的场次。检查各请求状态并核对唯一成功者与数据库记录归属，原始观测写入 contention.json。
