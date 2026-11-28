@@ -1,0 +1,9 @@
+D01  登录后返回原预约页面
+
+发现版本 b08a5d7（04-integration-before.txt 摘录）
+>       assert urlsplit(result.location).path==target
+E       AssertionError: assert '/mine' == '/services/1/book'
+1 failed, 15 passed in 2.23s
+
+修复版本 c6a413c（05-login-fixed.txt 摘录）
+16 passed in 2.19s
