@@ -19,6 +19,16 @@ def test_admin_service_management(app):
     assert post(admin, '/admin/services/1/delete', source='/admin').status_code == 409
 
 
+def test_service_management_requires_staff(app):
+    resident = app.test_client()
+    assert login(resident).status_code == 302
+    assert resident.get('/admin/services/new').status_code == 403
+    assert resident.get('/admin/services/1/edit').status_code == 403
+    assert post(resident, '/admin/services/1/delete', source='/profile').status_code == 403
+    with app.app_context():
+        assert db.session.get(Service, 1) is not None
+
+
 def test_malicious_search_text_is_literal(app):
     client = app.test_client()
     for path in ['/services', '/notices']:

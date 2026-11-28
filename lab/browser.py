@@ -77,8 +77,10 @@ def run(out):
             before=count(User)
             fill("/register",normal)
             record("R09","合法注册",[302,1,"/login"],[status("POST","/register"),count(User)-before,urlsplit(d.current_url).path])
+            before_repeat = count(User)
             fill("/register",normal)
-            record("R10","重复注册",[409,True],[status("POST","/register"),"已使用" in body()])
+            record("R10", "重复注册", [409, True, 0],
+                   [status("POST", "/register"), "已使用" in body(), count(User) - before_repeat])
             searches=[("",200,"铁路服务"),("铁",200,"铁路服务"),("铁"*50,200,"无匹配结果"),("铁"*51,400,"关键词最多50字"),("%",200,"无匹配结果"),("不存在的名称",200,"无匹配结果")]
             for i,(term,code,message) in enumerate(searches,1):
                 get("/services?"+urlencode({"q":term}))
