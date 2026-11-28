@@ -35,3 +35,9 @@ class Comment(FlaskForm):
 
 class Capacity(FlaskForm):
     capacity = IntegerField("名额上限", [InputRequired(), NumberRange(min=0,max=10000)])
+
+
+class ServiceForm(FlaskForm):
+    category = StringField("服务分类", [DataRequired(), Length(max=40)])
+    name = StringField("服务名称", [DataRequired(), Length(max=60)])
+    detail = StringField("服务说明", [DataRequired(), Length(max=500)])

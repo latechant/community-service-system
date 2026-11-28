@@ -3,7 +3,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 from .data import CATALOG, PHONE_GROUPS
-from .forms import Capacity, Comment, Login, Profile, Register, RequestBooking
+from .forms import Capacity, Comment, Login, Profile, Register, RequestBooking, ServiceForm
 from .models import Booking, Notice, Review, Service, Slot, User, db
 from .operations import TRANSITIONS, reserve
 from .rules import search_term
@@ -171,7 +171,7 @@ def notice(id):
 @site.get("/admin")
 @admin_only
 def admin():
-    return screen("后台管理", all_bookings=Booking.query.all(), slots=Slot.query.all(), users=User.query.all())
+    return screen("后台管理", all_bookings=Booking.query.all(), slots=Slot.query.all(), users=User.query.all(), admin_services=Service.query.order_by(Service.id).all())
 
 
 @site.post("/admin/bookings/<int:id>/complete")
@@ -206,3 +206,44 @@ def capacity(id):
 @admin_only
 def edit_user(id):
     return update_contact(db.get_or_404(User,id), "用户维护", "site.admin")
+
+
+@site.route("/admin/services/new", methods=["GET", "POST"])
+@admin_only
+def create_service():
+    return save_service(None)
+
+
+@site.route("/admin/services/<int:id>/edit", methods=["GET", "POST"])
+@admin_only
+def edit_service(id):
+    return save_service(db.get_or_404(Service, id))
+
+
+def save_service(item):
+    form = ServiceForm(obj=item)
+    if form.validate_on_submit():
+        if item is None:
+            item = Service()
+            db.session.add(item)
+        item.category, item.name, item.detail = form.category.data.strip(), form.name.data.strip(), form.detail.data.strip()
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            return screen("服务管理", form, message="服务名称已使用"), 409
+        flash("服务项目已保存")
+        return redirect(url_for("site.admin"))
+    return screen("服务管理", form), 422 if form.errors else 200
+
+
+@site.post("/admin/services/<int:id>/delete")
+@admin_only
+def delete_service(id):
+    item = db.get_or_404(Service, id)
+    if Slot.query.filter_by(service_id=id).first():
+        return screen("服务管理", message="存在关联场次，不能删除"), 409
+    db.session.delete(item)
+    db.session.commit()
+    flash("服务项目已删除")
+    return redirect(url_for("site.admin"))
